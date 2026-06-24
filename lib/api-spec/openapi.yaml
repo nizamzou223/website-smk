@@ -1,0 +1,1047 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification for SMK N 1 Slawi website
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: berita
+    description: Berita dan pengumuman
+  - name: galeri
+    description: Galeri foto dan video
+  - name: jurusan
+    description: Program keahlian / jurusan
+  - name: siswa
+    description: Data siswa portal akademik
+  - name: jadwal
+    description: Jadwal pelajaran
+  - name: nilai
+    description: Nilai akademik
+  - name: materi
+    description: Materi pembelajaran
+  - name: pengumuman
+    description: Pengumuman siswa
+  - name: admin
+    description: Dashboard administrasi
+  - name: stats
+    description: Statistik dan ringkasan
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ───────────────────────────────────────────────────────────────────
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login siswa atau admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "401":
+          description: Kredensial tidak valid
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logout berhasil
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Dapatkan informasi pengguna yang sedang login
+      responses:
+        "200":
+          description: Data pengguna saat ini
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+        "401":
+          description: Tidak terautentikasi
+
+  # ─── BERITA ─────────────────────────────────────────────────────────────────
+  /berita:
+    get:
+      operationId: listBerita
+      tags: [berita]
+      summary: Daftar berita dan pengumuman publik
+      parameters:
+        - name: kategori
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Daftar berita
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Berita"
+    post:
+      operationId: createBerita
+      tags: [berita]
+      summary: Buat berita baru (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeritaInput"
+      responses:
+        "201":
+          description: Berita berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Berita"
+
+  /berita/{id}:
+    get:
+      operationId: getBerita
+      tags: [berita]
+      summary: Detail berita
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Detail berita
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Berita"
+        "404":
+          description: Tidak ditemukan
+    patch:
+      operationId: updateBerita
+      tags: [berita]
+      summary: Update berita (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeritaUpdate"
+      responses:
+        "200":
+          description: Berita diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Berita"
+    delete:
+      operationId: deleteBerita
+      tags: [berita]
+      summary: Hapus berita (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Berhasil dihapus
+
+  # ─── GALERI ─────────────────────────────────────────────────────────────────
+  /galeri:
+    get:
+      operationId: listGaleri
+      tags: [galeri]
+      summary: Daftar foto/video galeri
+      parameters:
+        - name: kategori
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Daftar galeri
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GaleriItem"
+    post:
+      operationId: createGaleri
+      tags: [galeri]
+      summary: Tambah item galeri (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GaleriInput"
+      responses:
+        "201":
+          description: Item galeri ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GaleriItem"
+
+  /galeri/{id}:
+    delete:
+      operationId: deleteGaleri
+      tags: [galeri]
+      summary: Hapus item galeri (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Berhasil dihapus
+
+  # ─── JURUSAN ─────────────────────────────────────────────────────────────────
+  /jurusan:
+    get:
+      operationId: listJurusan
+      tags: [jurusan]
+      summary: Daftar program keahlian
+      responses:
+        "200":
+          description: Daftar jurusan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Jurusan"
+    post:
+      operationId: createJurusan
+      tags: [jurusan]
+      summary: Tambah jurusan (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JurusanInput"
+      responses:
+        "201":
+          description: Jurusan berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Jurusan"
+
+  /jurusan/{id}:
+    get:
+      operationId: getJurusan
+      tags: [jurusan]
+      summary: Detail jurusan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Detail jurusan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Jurusan"
+        "404":
+          description: Tidak ditemukan
+    patch:
+      operationId: updateJurusan
+      tags: [jurusan]
+      summary: Update jurusan (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JurusanUpdate"
+      responses:
+        "200":
+          description: Jurusan diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Jurusan"
+    delete:
+      operationId: deleteJurusan
+      tags: [jurusan]
+      summary: Hapus jurusan (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Berhasil dihapus
+
+  # ─── SISWA PORTAL ────────────────────────────────────────────────────────────
+  /siswa/profil:
+    get:
+      operationId: getSiswaProfil
+      tags: [siswa]
+      summary: Profil siswa yang login
+      responses:
+        "200":
+          description: Profil siswa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiswaProfile"
+
+  /siswa/jadwal:
+    get:
+      operationId: getJadwalSiswa
+      tags: [jadwal]
+      summary: Jadwal pelajaran siswa yang login
+      responses:
+        "200":
+          description: Jadwal pelajaran
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JadwalItem"
+
+  /siswa/nilai:
+    get:
+      operationId: getNilaiSiswa
+      tags: [nilai]
+      summary: Nilai akademik siswa yang login
+      responses:
+        "200":
+          description: Data nilai
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NilaiItem"
+
+  /siswa/materi:
+    get:
+      operationId: getMateriSiswa
+      tags: [materi]
+      summary: Materi pembelajaran untuk siswa yang login
+      responses:
+        "200":
+          description: Daftar materi
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MateriItem"
+
+  /siswa/pengumuman:
+    get:
+      operationId: getPengumumanSiswa
+      tags: [pengumuman]
+      summary: Pengumuman khusus siswa
+      responses:
+        "200":
+          description: Daftar pengumuman
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PengumumanItem"
+
+  # ─── ADMIN ───────────────────────────────────────────────────────────────────
+  /admin/siswa:
+    get:
+      operationId: listAdminSiswa
+      tags: [admin]
+      summary: Daftar semua siswa (admin)
+      responses:
+        "200":
+          description: Daftar siswa
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SiswaProfile"
+    post:
+      operationId: createSiswa
+      tags: [admin]
+      summary: Tambah siswa baru (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiswaInput"
+      responses:
+        "201":
+          description: Siswa berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiswaProfile"
+
+  /admin/siswa/{id}:
+    patch:
+      operationId: updateSiswa
+      tags: [admin]
+      summary: Update data siswa (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiswaUpdate"
+      responses:
+        "200":
+          description: Data siswa diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiswaProfile"
+    delete:
+      operationId: deleteSiswa
+      tags: [admin]
+      summary: Hapus siswa (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Berhasil dihapus
+
+  /admin/nilai:
+    post:
+      operationId: createNilai
+      tags: [admin]
+      summary: Tambah nilai siswa (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NilaiInput"
+      responses:
+        "201":
+          description: Nilai berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NilaiItem"
+
+  /admin/jadwal:
+    post:
+      operationId: createJadwal
+      tags: [admin]
+      summary: Tambah jadwal pelajaran (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JadwalInput"
+      responses:
+        "201":
+          description: Jadwal berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JadwalItem"
+
+  /admin/materi:
+    post:
+      operationId: createMateri
+      tags: [admin]
+      summary: Upload materi pembelajaran (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MateriInput"
+      responses:
+        "201":
+          description: Materi berhasil diunggah
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MateriItem"
+
+  /admin/pengumuman:
+    post:
+      operationId: createPengumuman
+      tags: [admin]
+      summary: Buat pengumuman siswa (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PengumumanInput"
+      responses:
+        "201":
+          description: Pengumuman berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PengumumanItem"
+
+  # ─── STATS / WOW ENDPOINTS ───────────────────────────────────────────────────
+  /stats/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Statistik ringkasan untuk dashboard admin
+      responses:
+        "200":
+          description: Data statistik dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /berita/featured:
+    get:
+      operationId: getFeaturedBerita
+      tags: [berita]
+      summary: Berita unggulan/terbaru untuk beranda
+      responses:
+        "200":
+          description: Berita unggulan
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Berita"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    # ─── AUTH ────────────────────────────────────────────────────────────────
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthResult:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/CurrentUser"
+        token:
+          type: string
+
+    CurrentUser:
+      type: object
+      required: [id, username, role, nama]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        role:
+          type: string
+          enum: [admin, siswa]
+        nama:
+          type: string
+        siswaId:
+          type: ["integer", "null"]
+
+    # ─── BERITA ──────────────────────────────────────────────────────────────
+    Berita:
+      type: object
+      required: [id, judul, konten, kategori, tanggal, penulis]
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+        konten:
+          type: string
+        ringkasan:
+          type: ["string", "null"]
+        kategori:
+          type: string
+        gambar:
+          type: ["string", "null"]
+        tanggal:
+          type: string
+        penulis:
+          type: string
+        featured:
+          type: boolean
+
+    BeritaInput:
+      type: object
+      required: [judul, konten, kategori]
+      properties:
+        judul:
+          type: string
+        konten:
+          type: string
+        ringkasan:
+          type: string
+        kategori:
+          type: string
+        gambar:
+          type: string
+        penulis:
+          type: string
+        featured:
+          type: boolean
+
+    BeritaUpdate:
+      type: object
+      properties:
+        judul:
+          type: string
+        konten:
+          type: string
+        ringkasan:
+          type: string
+        kategori:
+          type: string
+        gambar:
+          type: string
+        penulis:
+          type: string
+        featured:
+          type: boolean
+
+    # ─── GALERI ──────────────────────────────────────────────────────────────
+    GaleriItem:
+      type: object
+      required: [id, judul, url, tipe, kategori, tanggal]
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+        url:
+          type: string
+        tipe:
+          type: string
+          enum: [foto, video]
+        kategori:
+          type: string
+        tanggal:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+
+    GaleriInput:
+      type: object
+      required: [judul, url, tipe, kategori]
+      properties:
+        judul:
+          type: string
+        url:
+          type: string
+        tipe:
+          type: string
+          enum: [foto, video]
+        kategori:
+          type: string
+        deskripsi:
+          type: string
+
+    # ─── JURUSAN ─────────────────────────────────────────────────────────────
+    Jurusan:
+      type: object
+      required: [id, nama, kode, deskripsi, prospekKerja]
+      properties:
+        id:
+          type: integer
+        nama:
+          type: string
+        kode:
+          type: string
+        deskripsi:
+          type: string
+        prospekKerja:
+          type: string
+        gambar:
+          type: ["string", "null"]
+        kurikulum:
+          type: ["string", "null"]
+        jumlahSiswa:
+          type: integer
+
+    JurusanInput:
+      type: object
+      required: [nama, kode, deskripsi, prospekKerja]
+      properties:
+        nama:
+          type: string
+        kode:
+          type: string
+        deskripsi:
+          type: string
+        prospekKerja:
+          type: string
+        gambar:
+          type: string
+        kurikulum:
+          type: string
+
+    JurusanUpdate:
+      type: object
+      properties:
+        nama:
+          type: string
+        kode:
+          type: string
+        deskripsi:
+          type: string
+        prospekKerja:
+          type: string
+        gambar:
+          type: string
+        kurikulum:
+          type: string
+
+    # ─── SISWA ───────────────────────────────────────────────────────────────
+    SiswaProfile:
+      type: object
+      required: [id, nis, nama, kelas, jurusan, angkatan]
+      properties:
+        id:
+          type: integer
+        nis:
+          type: string
+        nama:
+          type: string
+        kelas:
+          type: string
+        jurusan:
+          type: string
+        angkatan:
+          type: integer
+        email:
+          type: ["string", "null"]
+        telepon:
+          type: ["string", "null"]
+        alamat:
+          type: ["string", "null"]
+        foto:
+          type: ["string", "null"]
+
+    SiswaInput:
+      type: object
+      required: [nis, nama, kelas, jurusanId, angkatan, username, password]
+      properties:
+        nis:
+          type: string
+        nama:
+          type: string
+        kelas:
+          type: string
+        jurusanId:
+          type: integer
+        angkatan:
+          type: integer
+        email:
+          type: string
+        telepon:
+          type: string
+        alamat:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+
+    SiswaUpdate:
+      type: object
+      properties:
+        nama:
+          type: string
+        kelas:
+          type: string
+        jurusanId:
+          type: integer
+        email:
+          type: string
+        telepon:
+          type: string
+        alamat:
+          type: string
+
+    # ─── JADWAL ──────────────────────────────────────────────────────────────
+    JadwalItem:
+      type: object
+      required: [id, hari, jamMulai, jamSelesai, mataPelajaran, guru, ruangan, kelas]
+      properties:
+        id:
+          type: integer
+        hari:
+          type: string
+        jamMulai:
+          type: string
+        jamSelesai:
+          type: string
+        mataPelajaran:
+          type: string
+        guru:
+          type: string
+        ruangan:
+          type: string
+        kelas:
+          type: string
+
+    JadwalInput:
+      type: object
+      required: [hari, jamMulai, jamSelesai, mataPelajaran, guru, ruangan, kelas]
+      properties:
+        hari:
+          type: string
+        jamMulai:
+          type: string
+        jamSelesai:
+          type: string
+        mataPelajaran:
+          type: string
+        guru:
+          type: string
+        ruangan:
+          type: string
+        kelas:
+          type: string
+
+    # ─── NILAI ───────────────────────────────────────────────────────────────
+    NilaiItem:
+      type: object
+      required: [id, mataPelajaran, nilaiHarian, nilaiUTS, nilaiUAS, semester, tahunAjaran]
+      properties:
+        id:
+          type: integer
+        mataPelajaran:
+          type: string
+        nilaiHarian:
+          type: number
+        nilaiUTS:
+          type: number
+        nilaiUAS:
+          type: number
+        nilaiAkhir:
+          type: number
+        semester:
+          type: integer
+        tahunAjaran:
+          type: string
+        predikat:
+          type: ["string", "null"]
+
+    NilaiInput:
+      type: object
+      required: [siswaId, mataPelajaran, nilaiHarian, nilaiUTS, nilaiUAS, semester, tahunAjaran]
+      properties:
+        siswaId:
+          type: integer
+        mataPelajaran:
+          type: string
+        nilaiHarian:
+          type: number
+        nilaiUTS:
+          type: number
+        nilaiUAS:
+          type: number
+        semester:
+          type: integer
+        tahunAjaran:
+          type: string
+
+    # ─── MATERI ──────────────────────────────────────────────────────────────
+    MateriItem:
+      type: object
+      required: [id, judul, mataPelajaran, guru, tanggal, fileUrl, tipe]
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+        mataPelajaran:
+          type: string
+        guru:
+          type: string
+        tanggal:
+          type: string
+        fileUrl:
+          type: string
+        tipe:
+          type: string
+          enum: [pdf, video, link, dokumen]
+        deskripsi:
+          type: ["string", "null"]
+
+    MateriInput:
+      type: object
+      required: [judul, mataPelajaran, guru, fileUrl, tipe, kelas]
+      properties:
+        judul:
+          type: string
+        mataPelajaran:
+          type: string
+        guru:
+          type: string
+        fileUrl:
+          type: string
+        tipe:
+          type: string
+          enum: [pdf, video, link, dokumen]
+        kelas:
+          type: string
+        deskripsi:
+          type: string
+
+    # ─── PENGUMUMAN ──────────────────────────────────────────────────────────
+    PengumumanItem:
+      type: object
+      required: [id, judul, isi, tanggal, penerima]
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+        isi:
+          type: string
+        tanggal:
+          type: string
+        penerima:
+          type: string
+        penting:
+          type: boolean
+
+    PengumumanInput:
+      type: object
+      required: [judul, isi, penerima]
+      properties:
+        judul:
+          type: string
+        isi:
+          type: string
+        penerima:
+          type: string
+        penting:
+          type: boolean
+
+    # ─── STATS ───────────────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      required: [totalSiswa, totalJurusan, totalBerita, totalGaleri, beritaTerbaru, pengumumanTerbaru]
+      properties:
+        totalSiswa:
+          type: integer
+        totalJurusan:
+          type: integer
+        totalBerita:
+          type: integer
+        totalGaleri:
+          type: integer
+        beritaTerbaru:
+          type: array
+          items:
+            $ref: "#/components/schemas/Berita"
+        pengumumanTerbaru:
+          type: array
+          items:
+            $ref: "#/components/schemas/PengumumanItem"
+        siswaPerJurusan:
+          type: array
+          items:
+            type: object
+            required: [jurusan, jumlah]
+            properties:
+              jurusan:
+                type: string
+              jumlah:
+                type: integer
